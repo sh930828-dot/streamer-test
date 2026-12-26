@@ -470,31 +470,170 @@
         let questionChanges = {};
         let partChanges = [0, 0, 0, 0, 0];
 
-        const SCALE_LABELS = {
-            1: "전혀 아니다",
-            2: "아니다",
-            3: "보통",
-            4: "그렇다",
-            5: "매우 그렇다"
-        };
+        // ==========================================
+        // 3. UI 유틸리티 & 기본 제어 함수
+        // ==========================================
+        function showToast(msg, icon = 'ℹ️') {
+            const box = document.getElementById('toast-box');
+            if (!box) return;
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2800);
+        }
 
-        // ==========================================
-        // 3. UI 유틸리티
-        // ==========================================
         function showView(viewId) {
             ['view-intro', 'view-quiz', 'view-loading', 'view-result-summary', 'view-result-slides', 'view-dashboard'].forEach(id => {
-                document.getElementById(id).classList.add('hidden');
+                const section = document.getElementById(id);
+                if (section) section.classList.add('hidden');
             });
             const el = document.getElementById(viewId);
+            if (!el) return;
             el.classList.remove('hidden');
             el.classList.remove('fade-in');
             void el.offsetWidth;
             el.classList.add('fade-in');
 
             const isQuiz = viewId === 'view-quiz';
-            document.getElementById('header-autofill-btn').classList.toggle('hidden', !isQuiz);
-            document.getElementById('header-autofill-all-btn').classList.toggle('hidden', !isQuiz);
+            const btnFill = document.getElementById('header-autofill-btn');
+            const btnFillAll = document.getElementById('header-autofill-all-btn');
+            if (btnFill) btnFill.classList.toggle('hidden', !isQuiz);
+            if (btnFillAll) btnFillAll.classList.toggle('hidden', !isQuiz);
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function confirmReset() {
+            currentPartIdx = 0;
+            answers = {};
+            aiResult = null;
+            currentSlide = 0;
+            partStartTime = null;
+            partTimes = [0, 0, 0, 0, 0];
+            questionChanges = {};
+            partChanges = [0, 0, 0, 0, 0];
+            showView('view-intro');
+            showToast('검사가 초기화됨.', '🔄');
+        }
+
+        function recordPartTime() {
+            if (partStartTime !== null) {
+                const elapsedSec = Math.max(1, Math.round((Date.now() - partStartTime) / 1000));
+                partTimes[currentPartIdx] = (partTimes[currentPartIdx] || 0) + elapsedSec;
+                partStartTime = Date.now();
+            }
+        }
+
+        function updateProgress() {
+            const totalAnswered = Object.keys(answers).length;
+            const cntEl = document.getElementById('progress-count');
+            const barEl = document.getElementById('progress-bar');
+            if (cntEl) cntEl.textContent = totalAnswered;
+            if (barEl) barEl.style.width = `${Math.round((totalAnswered / 50) * 100)}%`;
+        }
+
+        function startTest() {
+            const nameInput = document.getElementById('input-user-name');
+            currentUserName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : '익명 응시자';
+            currentPartIdx = 0;
+            partStartTime = Date.now();
+            renderPart();
+            showView('view-quiz');
+        }
+
+        function renderPart() {
+            const part = PARTS[currentPartIdx];
+            document.getElementById('part-badge').textContent = `PART ${part.id} / 5`;
+            document.getElementById('part-title').textContent = part.title;
+            document.getElementById('part-desc').textContent = part.desc;
+
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            part.questions.forEach(q => {
+                const card = document.createElement('div');
+                card.id = `q-card-${q.id}`;
+                card.className = 'doc-card rounded-sm p-4 sm:p-5 transition border border-slate-300';
+                const val = answers[q.id];
+
+                if (q.type === 'scale') {
+                    card.innerHTML = `
+                        <div class="flex items-start gap-2.5 mb-4">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-slate-100 border border-slate-300 text-gov-navy shrink-0">Q${String(q.id).padStart(2, '0')}</span>
+                            <p class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">${q.text}</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                            <span class="text-xs text-slate-500 hidden sm:block">전혀 아니다</span>
+                            <div class="grid grid-cols-5 gap-2 w-full sm:w-auto">
+                                ${[1, 2, 3, 4, 5].map(score => `
+                                    <button onclick="selectAnswer(${q.id}, ${score}, 'scale')"
+                                        id="btn-${q.id}-${score}"
+                                        class="scale-btn h-10 sm:w-12 sm:h-10 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 font-mono text-sm text-slate-700 ${val === score ? 'selected' : ''}">
+                                        ${score}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <span class="text-xs text-slate-500 hidden sm:block">매우 그렇다</span>
+                            <div class="flex justify-between w-full text-[11px] text-slate-500 sm:hidden px-0.5">
+                                <span>1: 전혀 아니다</span>
+                                <span>5: 매우 그렇다</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="flex items-start gap-2.5 mb-3">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-blue-50 border border-blue-200 text-gov-navy shrink-0">Q${String(q.id).padStart(2, '0')}</span>
+                            <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">${q.text}</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button onclick="selectAnswer(${q.id}, 'A', 'balance')"
+                                id="btn-${q.id}-A"
+                                class="balance-btn text-left p-3.5 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 transition flex items-start gap-2.5 ${val === 'A' ? 'selected-a' : ''}">
+                                <span class="font-mono font-bold text-gov-navy shrink-0 text-sm">A.</span>
+                                <span class="text-xs sm:text-sm text-slate-800 leading-snug">${q.a}</span>
+                            </button>
+                            <button onclick="selectAnswer(${q.id}, 'B', 'balance')"
+                                id="btn-${q.id}-B"
+                                class="balance-btn text-left p-3.5 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 transition flex items-start gap-2.5 ${val === 'B' ? 'selected-b' : ''}">
+                                <span class="font-mono font-bold text-slate-900 shrink-0 text-sm">B.</span>
+                                <span class="text-xs sm:text-sm text-slate-800 leading-snug">${q.b}</span>
+                            </button>
+                        </div>
+                    `;
+                }
+                container.appendChild(card);
+            });
+
+            document.getElementById('btn-prev-part').disabled = currentPartIdx === 0;
+            const nextBtn = document.getElementById('btn-next-part');
+            nextBtn.textContent = currentPartIdx === PARTS.length - 1 ? '분석 결과 제출하기 →' : '다음 파트 →';
+            updateProgress();
+        }
+
+        function selectAnswer(qId, value, type) {
+            if (answers[qId] !== undefined && answers[qId] !== value) {
+                questionChanges[qId] = (questionChanges[qId] || 0) + 1;
+                partChanges[currentPartIdx] = (partChanges[currentPartIdx] || 0) + 1;
+            }
+            answers[qId] = value;
+
+            if (type === 'scale') {
+                for (let i = 1; i <= 5; i++) {
+                    const btn = document.getElementById(`btn-${qId}-${i}`);
+                    if (btn) btn.classList.toggle('selected', i === value);
+                }
+            } else {
+                const btnA = document.getElementById(`btn-${qId}-A`);
+                const btnB = document.getElementById(`btn-${qId}-B`);
+                if (btnA) btnA.classList.toggle('selected-a', value === 'A');
+                if (btnB) btnB.classList.toggle('selected-b', value === 'B');
+            }
+            const card = document.getElementById(`q-card-${qId}`);
+            if (card) card.classList.remove('border-red-500');
+            updateProgress();
         }
 
         function copyShareLink() {
@@ -515,6 +654,16 @@
         function openDashboard() {
             renderDashboard();
             showView('view-dashboard');
+        }
+
+        function viewSavedResult(idx) {
+            const item = collectedResults[idx];
+            if (!item || !item.result) return;
+            aiResult = item.result;
+            partTimes = item.partTimes || [0, 0, 0, 0, 0];
+            partChanges = item.partChanges || [0, 0, 0, 0, 0];
+            renderSummaryPage();
+            showView('view-result-summary');
         }
 
         function renderDashboard() {
@@ -639,6 +788,12 @@
         }
 
         function autoFillAllAndAnalyze() {
+            const nameInput = document.getElementById('input-user-name');
+            if (nameInput && nameInput.value.trim()) {
+                currentUserName = nameInput.value.trim();
+            } else if (!currentUserName) {
+                currentUserName = '익명 응시자';
+            }
             PARTS.forEach((part, idx) => {
                 partTimes[idx] = Math.floor(Math.random() * 25) + 8;
                 partChanges[idx] = Math.floor(Math.random() * 4);
