@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스트리머 성향 정밀 진단 검사 (50문항)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        gov: {
+                            navy: '#1e3a8a',
+                            blue: '#2563eb',
+                            slate: '#334155',
+                            bg: '#f4f6f9',
+                            border: '#cbd5e1',
+                            line: '#e2e8f0'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f4f6f9;
+            color: #1e293b;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* 화면 전환 애니메이션 */
+        .fade-in {
+            animation: fadeIn 0.28s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 관공서 문서 카드 */
+        .doc-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+
+        /* 척도 버튼 */
+        .scale-btn {
+            transition: all 0.15s ease;
+        }
+        .scale-btn.selected {
+            background-color: #1e3a8a;
+            border-color: #1e3a8a;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        /* 밸런스 선택 버튼 */
+        .balance-btn {
+            transition: all 0.15s ease;
+        }
+        .balance-btn.selected-a {
+            background-color: #eff6ff;
+            border-color: #1e3a8a;
+            box-shadow: inset 0 0 0 1px #1e3a8a;
+        }
+        .balance-btn.selected-b {
+            background-color: #f8fafc;
+            border-color: #0f172a;
+            box-shadow: inset 0 0 0 1px #0f172a;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-slate-800 selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- 상단 고정 헤더 (공공기관 포털 스타일) -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-300 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+            <button onclick="confirmReset()" class="flex items-center gap-2.5 text-sm font-bold text-slate-900 hover:text-gov-navy transition truncate">
+                <span class="px-2 py-0.5 text-[11px] font-mono font-bold bg-gov-navy text-white rounded-sm shrink-0">K-SP</span>
+                <span class="truncate">스트리머 성향 정밀 진단 검사</span>
+            </button>
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="copyShareLink()" class="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+                    링크 공유
+                </button>
+                <button onclick="openDashboard()" class="px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded border border-gov-navy bg-blue-50 hover:bg-blue-100 text-gov-navy transition">
+                    결과 모아보기 <span id="nav-result-count" class="ml-0.5 font-mono">0</span>
+                </button>
+                <button id="header-autofill-btn" onclick="autoFillCurrentPart()" class="hidden px-3 py-1.5 text-xs font-medium rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+                    현재 파트 임의 입력
+                </button>
+                <button id="header-autofill-all-btn" onclick="autoFillAllAndAnalyze()" class="hidden px-3 py-1.5 text-xs font-bold rounded border border-gov-navy bg-white hover:bg-blue-50 text-gov-navy transition">
+                    전체 임의 입력(시연)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 커스텀 토스트 알림 박스 -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-3 rounded bg-slate-900 text-white shadow-lg text-sm font-medium flex items-center gap-2.5">
+        <span id="toast-icon">ℹ️</span>
+        <span id="toast-msg">알림 메시지</span>
+    </div>
+
+    <!-- 메인 컨테이너 -->
+    <main class="pt-20 pb-16 px-4 sm:px-6 max-w-4xl mx-auto min-h-screen flex flex-col justify-center">
+
+        <!-- 1. 인트로 화면 -->
+        <section id="view-intro" class="fade-in py-6 sm:py-10">
+            <div class="doc-card rounded-sm p-6 sm:p-10 border-t-4 border-t-gov-navy">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-6 border-b border-slate-200 text-xs text-slate-500 font-mono">
+                    <span>문서번호: SP-2026-50Q</span>
+                    <span>대상: 현직/예비 스트리머 및 크리에이터</span>
+                </div>
+
+                <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight mb-3">
+                    스트리머 성향 정밀 진단 검사 (50문항)
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-8">
+                    본 검사는 뻔한 고정 유형으로 퉁치는 일반 테스트가 아님.<br class="hidden sm:inline">
+                    50개 문항 응답 조합과 <span class="font-bold text-slate-900">소요 시간, 답 바꾼 횟수</span>까지 전부 기록해서 AI가 겉과 속이 얼마나 다른지 음슴체로 낱낱이 긁어줌.
+                </p>
+
+                <!-- 5개 파트 안내 표 -->
+                <div class="overflow-hidden border border-slate-300 rounded-sm mb-8">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-100 border-b border-slate-300 text-slate-700 font-bold">
+                            <tr>
+                                <th class="py-2.5 px-3 w-24">구분</th>
+                                <th class="py-2.5 px-3">검사 영역</th>
+                                <th class="py-2.5 px-3 hidden sm:table-cell">문항 유형</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 bg-white">
+                            <tr>
+                                <td class="py-2.5 px-3 font-mono font-bold text-gov-navy">PART 01</td>
+                                <td class="py-2.5 px-3 font-medium">방송인 자아 &amp; 첫인상 (1~10번)</td>
+                                <td class="py-2.5 px-3 text-slate-500 hidden sm:table-cell">5점 척도</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-3 font-mono font-bold text-gov-navy">PART 02</td>
+                                <td class="py-2.5 px-3 font-medium">소통 스타일 &amp; 인간관계 (11~20번)</td>
+                                <td class="py-2.5 px-3 text-slate-500 hidden sm:table-cell">5점 척도</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-3 font-mono font-bold text-gov-navy">PART 03</td>
+                                <td class="py-2.5 px-3 font-medium">멘탈 &amp; 위기 대처 (21~30번)</td>
+                                <td class="py-2.5 px-3 text-slate-500 hidden sm:table-cell">5점 척도</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-3 font-mono font-bold text-gov-navy">PART 04</td>
+                                <td class="py-2.5 px-3 font-medium">창작 욕망 &amp; 도파민 (31~40번)</td>
+                                <td class="py-2.5 px-3 text-slate-500 hidden sm:table-cell">척도 5 + 밸런스 5</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-3 font-mono font-bold text-gov-navy">PART 05</td>
+                                <td class="py-2.5 px-3 font-medium">스트리머 철학 &amp; 극단적 밸런스 (41~50번)</td>
+                                <td class="py-2.5 px-3 text-slate-500 hidden sm:table-cell">2지 선다 밸런스</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 p-4 rounded-sm text-xs sm:text-sm text-slate-600 mb-6">
+                    <span class="font-bold text-slate-900">※ 유의사항:</span> 너무 오래 고민하거나 답을 여러 번 고치면 AI가 그것도 다 보고 있다가 결과창에서 그대로 긁어버림. 그냥 솔직하게 찍길 바람.
+                </div>
+
+                <!-- 검사자 닉네임 입력 -->
+                <div class="max-w-md mx-auto mb-6">
+                    <label for="input-user-name" class="block text-xs font-bold text-slate-700 mb-1.5">응시자 닉네임 (호스트 결과 모아보기용)</label>
+                    <input id="input-user-name" type="text" maxlength="20" placeholder="예: 홍길동 (미입력 시 익명 응시자)"
+                        class="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-sm bg-white focus:outline-none focus:border-gov-navy focus:ring-1 focus:ring-gov-navy transition">
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button onclick="startTest()" class="w-full sm:w-auto px-10 py-3.5 rounded-sm bg-gov-navy hover:bg-blue-900 text-white font-bold text-base transition">
+                        검사 시작하기 →
+                    </button>
+                    <button onclick="autoFillAllAndAnalyze()" class="w-full sm:w-auto px-6 py-3.5 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm transition">
+                        전체 임의 입력으로 결과 미리보기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 5개 파트 문항 진행 화면 -->
+        <section id="view-quiz" class="hidden fade-in">
+            <!-- 상단 진행률 & 파트 헤더 -->
+            <div class="doc-card rounded-sm p-5 sm:p-6 mb-5 border-t-4 border-t-gov-navy">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div>
+                        <span id="part-badge" class="inline-block px-2 py-0.5 rounded-sm bg-blue-50 border border-blue-200 text-gov-navy font-mono text-xs font-bold mb-1">PART 1 / 5</span>
+                        <h2 id="part-title" class="text-lg sm:text-2xl font-black text-slate-900">Part 1. 방송인 자아 &amp; 첫인상</h2>
+                    </div>
+                    <div class="text-right font-mono">
+                        <div class="text-[11px] text-slate-500">응답 현황</div>
+                        <div class="text-base sm:text-lg font-bold text-gov-navy"><span id="progress-count">0</span> / 50</div>
+                    </div>
+                </div>
+                <p id="part-desc" class="text-xs sm:text-sm text-slate-500 mb-4">방송을 켰을 때의 텐션, 카메라 앞과 뒤의 갭 차이</p>
+
+                <!-- 프로그레스 바 -->
+                <div class="w-full h-2 bg-slate-200 rounded-sm overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gov-navy transition-all duration-300" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- 문항 컨테이너 -->
+            <div id="questions-container" class="space-y-3 mb-7"></div>
+
+            <!-- 하단 이동 버튼 -->
+            <div class="flex items-center justify-between gap-3 pt-2">
+                <button id="btn-prev-part" onclick="prevPart()" class="px-5 py-3 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    ← 이전 파트
+                </button>
+                <button id="btn-next-part" onclick="nextPart()" class="flex-1 sm:flex-none sm:min-w-[220px] px-7 py-3 rounded-sm bg-gov-navy hover:bg-blue-900 text-white font-bold text-sm transition">
+                    다음 파트 →
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. AI 실시간 분석 로딩 화면 -->
+        <section id="view-loading" class="hidden fade-in text-center py-12">
+            <div class="doc-card rounded-sm p-10 max-w-lg mx-auto border-t-4 border-t-gov-navy">
+                <div class="w-12 h-12 border-4 border-slate-200 border-t-gov-navy rounded-full animate-spin mx-auto mb-6"></div>
+                <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">
+                    검사 결과 정밀 분석 중...
+                </h2>
+                <p id="loading-status" class="text-slate-600 text-sm mb-6">
+                    50개 응답이랑 소요 시간, 답 바꾼 흔적 싹 다 대조하는 중임.
+                </p>
+                <div class="text-xs font-mono text-slate-400">
+                    잠시만 기다려 주셈. 창 닫으면 처음부터 다시 해야 됨.
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 결과 메인 요약 페이지 (5개 파트 한 마디 카드) -->
+        <section id="view-result-summary" class="hidden fade-in">
+            <div class="doc-card rounded-sm p-6 sm:p-8 mb-6 border-t-4 border-t-gov-navy">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 border-b border-slate-200 pb-3 mb-5">
+                    <span>[종합 진단 결과 통지서]</span>
+                    <span>상태: 분석 완료</span>
+                </div>
+                <div class="text-center sm:text-left">
+                    <p class="text-xs font-bold text-gov-navy mb-1">AI가 판정한 귀하의 공식 별명</p>
+                    <h2 id="res-nickname" class="text-2xl sm:text-4xl font-black text-slate-900 mb-3 leading-tight">
+                        스트리머 타이틀
+                    </h2>
+                    <p id="res-one-line-summary" class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                        전체 한 줄 요약이 표시됩니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 5개 파트 한 마디 카드 그리드 -->
+            <div class="mb-3 flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">영역별 한 줄 판정</h3>
+                <span class="text-xs text-slate-500">카드 누르면 해당 파트 상세 3페이지로 바로 이동함</span>
+            </div>
+            <div id="summary-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
+                <!-- JS로 렌더링 -->
+            </div>
+
+            <!-- 슬라이드 진입 버튼 -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button onclick="openSlide(0)" class="w-full sm:w-auto px-8 py-3.5 rounded-sm bg-gov-navy hover:bg-blue-900 text-white font-bold text-base transition">
+                    상세 소견서 하나씩 넘겨보기 →
+                </button>
+                <button onclick="confirmReset()" class="w-full sm:w-auto px-6 py-3.5 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-sm transition">
+                    처음으로 돌아가기
+                </button>
+            </div>
+        </section>
+
+        <!-- 6. 호스트용 제출 결과 모아보기 대시보드 -->
+        <section id="view-dashboard" class="hidden fade-in">
+            <div class="doc-card rounded-sm p-6 sm:p-8 border-t-4 border-t-gov-navy">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 rounded-sm bg-blue-50 border border-blue-200 text-gov-navy font-mono text-xs font-bold mb-1">HOST DASHBOARD</span>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-900">제출된 검사 결과 모아보기</h2>
+                        <p class="text-xs text-slate-500 mt-1">링크를 통해 제출된 모든 응시자의 분석 결과가 실시간으로 모여있음.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="copyShareLink()" class="px-3.5 py-2 text-xs font-bold rounded-sm border border-gov-navy text-gov-navy hover:bg-blue-50 transition">
+                            검사 링크 복사
+                        </button>
+                        <button onclick="showView('view-intro')" class="px-3.5 py-2 text-xs font-bold rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+                            ← 처음으로
+                        </button>
+                    </div>
+                </div>
+
+                <div id="dashboard-list" class="space-y-3">
+                    <div class="text-center py-12 text-sm text-slate-500">아직 제출된 결과가 없음. 링크 공유해서 다른 사람한테 풀게 시키셈.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. 슬라이드형 상세 분석창 (파트당 3페이지 + 최종 요약 = 총 16장) -->
+        <section id="view-result-slides" class="hidden fade-in">
+            <!-- 상단 바 -->
+            <div class="flex items-center justify-between mb-3">
+                <button onclick="backToSummary()" class="text-xs sm:text-sm font-bold text-slate-600 hover:text-gov-navy transition flex items-center gap-1">
+                    ← 종합 통지서(요약)로 돌아가기
+                </button>
+                <div class="font-mono text-xs sm:text-sm font-bold text-slate-700">
+                    PAGE <span id="slide-current-num">1</span> / 16
+                </div>
+            </div>
+
+            <!-- 도트 인디케이터 -->
+            <div id="slide-dots" class="flex items-center justify-center gap-1.5 mb-5"></div>
+
+            <!-- 슬라이드 메인 카드 -->
+            <div id="slide-content-card" class="doc-card rounded-sm p-6 sm:p-10 min-h-[390px] flex flex-col justify-between border-t-4 border-t-gov-navy">
+                <!-- JS로 동적 렌더링 -->
+            </div>
+
+            <!-- 이전 / 다음 네비게이션 -->
+            <div class="flex items-center justify-between gap-4 mt-5">
+                <button id="btn-slide-prev" onclick="changeSlide(-1)" class="px-5 py-3 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                    ← 이전 페이지
+                </button>
+                <div class="hidden sm:block text-xs text-slate-400 font-mono">
+                    키보드 ← / → 화살표로 넘기기 가능
+                </div>
+                <button id="btn-slide-next" onclick="changeSlide(1)" class="px-7 py-3 rounded-sm bg-gov-navy hover:bg-blue-900 text-white font-bold text-sm transition">
+                    다음 페이지 →
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. 50문항 데이터 (Part 1 ~ 5)
+        // ==========================================
+        const PARTS = [
+            {
+                id: 1,
+                title: "Part 1. 방송인 자아 & 첫인상",
+                shortTitle: "방송인 자아 & 첫인상",
+                desc: "방송을 켰을 때의 텐션, 카메라 앞과 뒤의 갭 차이 (1~5점 척도)",
+                questions: [
+                    { id: 1, type: "scale", text: "방송을 켜고 \"안녕하세요~\"라고 인사하는 순간, 평소보다 목소리 톤이나 텐션이 확 올라가는 편이다." },
+                    { id: 2, type: "scale", text: "솔직히 방송할 때의 나(방송용 자아)와 껐을 때의 나(현실 자아)는 거의 다른 사람 수준으로 다르다." },
+                    { id: 3, type: "scale", text: "방송을 막 켰을 때 오디오가 비는 침묵을 못 견디고, 일단 아무 말이나 꺼내고 본다." },
+                    { id: 4, type: "scale", text: "처음 보는 시청자나 게스트에게 먼저 장난을 걸며 분위기를 푸는 편이다." },
+                    { id: 5, type: "scale", text: "방송에서 뻔한 리액션보다, 남들이 예상 못 한 드립이나 엉뚱한 소리를 쳤을 때 제일 뿌듯하다." },
+                    { id: 6, type: "scale", text: "방송 중에는 꽤 당당하고 자신감 있어 보이지만, 사실 방송 끄고 나면 \"아까 그 말 괜히 했나...\" 하며 이불 킥을 자주 한다." },
+                    { id: 7, type: "scale", text: "시청자들이 나를 '편안한 친구'로 보기보다 '약간 특이하고 재밌는 사람'으로 기억해 주면 좋겠다." },
+                    { id: 8, type: "scale", text: "방송 시작 전, \"오늘은 이거랑 이거 해야지\" 하고 머릿속으로 흐름이나 대본을 어느 정도 짜놓는 편이다." },
+                    { id: 9, type: "scale", text: "낯을 꽤 가리는 편이지만, 막상 마이크를 잡거나 주제가 맞으면 말이 멈추지 않는다." },
+                    { id: 10, type: "scale", text: "방송을 끄고 나면 기가 다 빨려서, 한동안 아무랑도 말하기 싫고 누워만 있고 싶을 때가 많다." }
+                ]
+            },
+            {
+                id: 2,
+                title: "Part 2. 소통 스타일 & 인간관계",
+                shortTitle: "소통 & 인간관계",
+                desc: "시청자·합방 상대와의 거리두기, 호감과 선 긋기 (1~5점 척도)",
+                questions: [
+                    { id: 11, type: "scale", text: "채팅창에 드립이나 훈수가 올라오면, 진지하게 받아치기보다 더 큰 드립이나 티키타카로 받아치는 게 좋다." },
+                    { id: 12, type: "scale", text: "나를 놀리거나 긁는 시청자(억까)가 있을 때, 오히려 방송 각이 산다며 은근히 즐기는 편이다." },
+                    { id: 13, type: "scale", text: "반대로, 아무리 장난이라도 내가 정한 선을 넘는 채팅을 보면 표정이나 말투가 순간적으로 싸늘해진다." },
+                    { id: 14, type: "scale", text: "합방할 때 내가 먼저 판을 주도하고 진행하는 것보다, 다른 사람의 말을 받아치고 리액션해 주는 쪽이 훨씬 편하다." },
+                    { id: 15, type: "scale", text: "친해진 스트리머나 시청자라도, 내 사생활이나 진짜 속마음은 어느 정도 선을 그어두고 다 보여주지 않는다." },
+                    { id: 16, type: "scale", text: "시청자가 진지한 고민을 털어놓으면, 공감을 해주기보다 현실적인 해결책이나 팩트부터 말해주고 싶어진다." },
+                    { id: 17, type: "scale", text: "방송 중 내가 실수하거나 망했을 때, 시청자들이 웃어주면 \"휴, 방송 각 살았다\" 하고 넘긴다." },
+                    { id: 18, type: "scale", text: "다른 스트리머들과 친해지고 싶어도, 괜히 부담 줄까 봐 먼저 DM이나 연락을 잘 못 보내는 편이다." },
+                    { id: 19, type: "scale", text: "나에게 호의적이거나 칭찬을 많이 해주는 시청자에게는 은근히 마음이 약해져서 뭐든 들어주고 싶어진다." },
+                    { id: 20, type: "scale", text: "채팅창이 조용하거나 리액션이 적으면, 속으로 \"내가 지금 재미없게 하고 있나?\" 하며 눈치를 많이 본다." }
+                ]
+            },
+            {
+                id: 3,
+                title: "Part 3. 멘탈 & 위기 대처",
+                shortTitle: "멘탈 & 위기 대처",
+                desc: "억까·게임 억울사·방송 사고가 터졌을 때의 진짜 패턴 (1~5점 척도)",
+                questions: [
+                    { id: 21, type: "scale", text: "게임에서 억울하게 죽거나 실수했을 때, 일단 화를 내거나 소리를 질러야 직성이 풀린다." },
+                    { id: 22, type: "scale", text: "방송 중 갑자기 오디오가 터지거나 세팅 사고가 나면, 당황해서 패닉이 오기보다 일단 웃기게 수습하려 든다." },
+                    { id: 23, type: "scale", text: "시청자 수나 조회수가 평소보다 안 나오면, \"오늘은 운이 없나 보다\" 하고 넘기기보다 꽤 신경이 쓰인다." },
+                    { id: 24, type: "scale", text: "열심히 준비한 콘텐츠가 생각보다 반응이 미지근하면, 그날 방송 끄고 나서 현타가 세게 온다." },
+                    { id: 25, type: "scale", text: "방송 중 안 좋은 일이나 기분 나쁜 댓글을 봐도, 티를 안 내고 끝까지 웃으며 방송을 마무리하는 편이다." },
+                    { id: 26, type: "scale", text: "스트레스가 쌓였을 때, 방송에서 하소연하며 푸는 것보다 혼자 조용히 잠수타며 삭히는 걸 선호한다." },
+                    { id: 27, type: "scale", text: "남들은 나를 멘탈이 강하고 쿨한 사람으로 보지만, 사실 속으로는 사소한 말 한마디에도 꽤 상처를 받는다." },
+                    { id: 28, type: "scale", text: "한 번 꽂힌 게 있으면(게임 보스, 영상 편집, 작업 등) 새벽이 되든 밤을 새우든 끝장을 봐야 잠이 온다." },
+                    { id: 29, type: "scale", text: "방송에서 텐션이 바닥까지 떨어졌을 때, 억지로 끌어올리기보다 \"나 오늘 좀 피곤하네\" 하고 솔직하게 말한다." },
+                    { id: 30, type: "scale", text: "어제 있었던 기분 나쁜 일이나 방송 실수도, 자고 일어나서 다음 날이 되면 \"뭐 어때, 썰 풀자\" 하고 금방 털어내는 편이다." }
+                ]
+            },
+            {
+                id: 4,
+                title: "Part 4. 창작 욕망 & 도파민",
+                shortTitle: "창작 욕망 & 도파민",
+                desc: "내가 진짜 끌리는 콘텐츠, 관심 욕구와 완벽주의 (31~35 척도 / 36~40 밸런스)",
+                questions: [
+                    { id: 31, type: "scale", text: "방송을 오래 하고 싶은 가장 큰 이유는, 결국 '내 얘기 들어주고 반응해 주는 사람'들과 노는 게 재밌어서다." },
+                    { id: 32, type: "scale", text: "남들이 다 하는 유행 게임이나 밈보다, 내가 진짜 재밌어하는 마이너한 취향이나 내 색깔이 담긴 콘텐츠를 하고 싶다." },
+                    { id: 33, type: "scale", text: "퀄리티가 조금 떨어지더라도 일단 빠르게 내보내는 것보다, 시간이 오래 걸려도 내가 만족할 때까지 다듬고 싶다." },
+                    { id: 34, type: "scale", text: "채팅창이 \"ㅋㅋㅋ\"나 \"레전드\"로 도배될 때, 그 어떤 순간보다 짜릿한 도파민이 돈다." },
+                    { id: 35, type: "scale", text: "솔직히 \"조용히 소수랑만 노는 방송\"보다는, 언젠가 더 많은 사람이 내 방송과 작업물을 알아봐 줬으면 하는 야망이 있다." },
+                    { id: 36, type: "balance", text: "더 기분 좋은 시청자 반응은?", a: "\"이 방 오면 시간 가는 줄 모르고 웃다가 감\" (예능·도파민형)", b: "\"이 사람 취향이랑 센스가 진짜 미쳤음, 계속 보게 됨\" (매력·개성형)" },
+                    { id: 37, type: "balance", text: "더 스트레스받는 방송 상황은?", a: "오디오가 비고 채팅도 멈춰서 정적이 흐르는 것", b: "준비한 세팅이나 컨셉이 내 의도대로 안 굴러가는 것" },
+                    { id: 38, type: "balance", text: "새로운 게임을 할 때 나의 스타일은?", a: "공략 안 보고 일단 부딪히면서 헛짓거리하고 죽는 것도 콘텐츠로 즐김", b: "대충 시스템과 효율을 파악해서 깔끔하게 깨는 게 속 편함" },
+                    { id: 39, type: "balance", text: "합방에서 내가 더 빛나는 포지션은?", a: "판을 키우고 사고를 치거나 드립을 던지는 분위기 메이커/광대", b: "옆에서 차분하게 정리하고 팩폭하거나 수습해 주는 참모/MC" },
+                    { id: 40, type: "balance", text: "방송을 켤 때의 내 에너지 상태는?", a: "켜기 전엔 귀찮아도 막상 켜면 텐션이 올라가며 에너지를 얻음", b: "켜기 전엔 설레고 의욕이 넘치다가 막상 끝나면 배터리가 방전됨" }
+                ]
+            },
+            {
+                id: 5,
+                title: "Part 5. 스트리머 철학 & 극단적 밸런스",
+                shortTitle: "철학 & 극단적 밸런스",
+                desc: "나라는 사람과 방송의 끝을 정의하는 선택 (2지 선다 밸런스)",
+                questions: [
+                    { id: 41, type: "balance", text: "평생 딱 한 가지 방송만 할 수 있다면?", a: "아무 기획 없이 수다 떨며 노는 저스트채팅 / 라디오 방송", b: "매번 새로운 기획·게임·작업물을 만들어서 보여주는 콘텐츠 방송" },
+                    { id: 42, type: "balance", text: "시청자와 나의 가장 이상적인 관계는?", a: "서로 놀리고 긁고 받아주는 찐친/동네 친구 같은 관계", b: "적당한 존중과 선을 지키며 내 활동 자체를 응원해 주는 관계" },
+                    { id: 43, type: "balance", text: "방송 중 1시간짜리 '대형 방송 사고'가 났다. 그 결과가?", a: "클립이 떡상해서 조회수가 터졌지만, 내 흑역사로 평생 박제됨", b: "아무도 못 보고 조용히 묻혀서 체면은 지켰지만, 방송 각은 날아감" },
+                    { id: 44, type: "balance", text: "당신에게 방송은 더 가까운 쪽은?", a: "나를 표현하고 결과물을 남기는 '창작 활동'", b: "사람들과 실시간으로 어울리며 노는 '놀이터'" },
+                    { id: 45, type: "balance", text: "100명이 보는 소규모 찐팬 방송 vs 1만 명이 보는 대신 억까도 많은 대형 방송?", a: "스트레스 덜 받고 내가 하고 싶은 대로 편하게 노는 100명 방송", b: "욕먹고 멘탈 갈릴지언정 판이 크고 도파민 터지는 1만 명 방송" },
+                    { id: 46, type: "balance", text: "다시 스트리머로 데뷔한다면, 내 컨셉은?", a: "완벽해 보이고 똑똑한데 가끔 허당미가 터지는 반전 매력", b: "처음부터 솔직하고 필터 없는 인간미 넘치는 스타일" },
+                    { id: 47, type: "balance", text: "나를 가장 잘 설명하는 단어는?", a: "하고 싶은 건 일단 저지르고 보는 '추진력 있는 낭만파'", b: "머릿속으로 시뮬레이션부터 다 돌려보는 '신중한 완벽주의자'" },
+                    { id: 48, type: "balance", text: "갑자기 한 달간 방송을 강제로 쉬어야 한다면?", a: "신나게 놀고 쉬다가 막판에 \"아, 방송 켜야지\" 하고 돌아옴", b: "쉬는 동안에도 자꾸 다음 기획이나 세팅 아이디어를 메모하고 있음" },
+                    { id: 49, type: "balance", text: "훗날 시청자들이 나를 떠올릴 때 남기고 싶은 한 마디는?", a: "\"진짜 재밌고 유쾌한 사람이었지. 그 시절 그리워\"", b: "\"자기 색깔 확실하고 뭐든 진심이었던 멋진 크리에이터였어\"" },
+                    { id: 50, type: "balance", text: "이 50문항을 풀면서 가장 크게 든 생각은?", a: "\"어? 나 생각보다 시청자랑 방송을 꽤 진지하게 대하고 있네?\"", b: "\"아, 빨리 AI가 나에 대해서 뭐라고 팩폭할지 궁금해 죽겠다.\"" }
+                ]
+            }
+        ];
+
+        // 상태 관리
+        let currentPartIdx = 0;
+        let answers = {};
+        let aiResult = null;
+        let currentSlide = 0;
+        let loadingInterval = null;
+        let currentUserName = '익명 응시자';
+        let collectedResults = [];
+
+        // 행동 데이터 추적
+        let partStartTime = null;
+        let partTimes = [0, 0, 0, 0, 0];
+        let questionChanges = {};
+        let partChanges = [0, 0, 0, 0, 0];
+
+        const SCALE_LABELS = {
+            1: "전혀 아니다",
+            2: "아니다",
+            3: "보통",
+            4: "그렇다",
+            5: "매우 그렇다"
+        };
+
+        // ==========================================
+        // 3. UI 유틸리티
+        // ==========================================
+        function showView(viewId) {
+            ['view-intro', 'view-quiz', 'view-loading', 'view-result-summary', 'view-result-slides', 'view-dashboard'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            const el = document.getElementById(viewId);
+            el.classList.remove('hidden');
+            el.classList.remove('fade-in');
+            void el.offsetWidth;
+            el.classList.add('fade-in');
+
+            const isQuiz = viewId === 'view-quiz';
+            document.getElementById('header-autofill-btn').classList.toggle('hidden', !isQuiz);
+            document.getElementById('header-autofill-all-btn').classList.toggle('hidden', !isQuiz);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function copyShareLink() {
+            const url = window.location.href;
+            const temp = document.createElement('textarea');
+            temp.value = url;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('검사 링크 복사됨! 다른 사람한테 뿌리셈.', '✅');
+            } catch (e) {
+                showToast('링크 복사 실패. 주소창에서 직접 복사하셈.', '⚠️');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function openDashboard() {
+            renderDashboard();
+            showView('view-dashboard');
+        }
+
+        function renderDashboard() {
+            const list = document.getElementById('dashboard-list');
+            const countEl = document.getElementById('nav-result-count');
+            if (countEl) countEl.textContent = collectedResults.length;
+
+            if (!collectedResults.length) {
+                list.innerHTML = `<div class="text-center py-12 text-sm text-slate-500">아직 제출된 결과가 없음. 링크 공유해서 다른 사람한테 풀게 시키셈.</div>`;
+                return;
+            }
+
+            list.innerHTML = collectedResults.map((item, idx) => {
+                const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+                return `
+                    <div class="border border-slate-300 rounded-sm p-4 bg-white hover:bg-blue-50/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2 py-0.5 text-[11px] font-mono font-bold bg-slate-100 border border-slate-300 text-slate-700 rounded-sm">${item.userName || '익명 응시자'}</span>
+                                <span class="text-[11px] font-mono text-slate-400">${dateStr}</span>
+                            </div>
+                            <div class="text-base font-bold text-slate-900 truncate">${item.result?.nickname || '분석 결과'}</div>
+                            <div class="text-xs text-slate-500 truncate mt-0.5">${item.result?.oneLineSummary || ''}</div>
+                        </div>
+                        <button onclick="viewSavedResult(${idx})" class="shrink-0 px-4 py-2 text-xs font-bold rounded-sm bg-gov-navy hover:bg-blue-900 text-white transition">
+                            결과지 열기 →
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function viewSavedResult(idx) {
+            const item = collectedResults[idx];
+            if (!item || !item.result) return;
+            aiResult = item.result;
+            partTimes = item.partTimes || [0, 0, 0, 0, 0];
+            partChanges = item.partChanges || [0, 0, 0, 0, 0];
+            currentUserName = item.userName || '익명 응시자';
+            renderSummaryPage();
+            showView('view-result-summary');
+        }
+        // 4. 문항 렌더링 & 진행 로직
+        function startTest() {
+            const nameInput = document.getElementById('input-user-name');
+            currentUserName = (nameInput?.value || '').trim() || '익명 응시자';
+            currentPartIdx = 0;
+            partStartTime = Date.now();
+            renderPart();
+            showView('view-quiz');
+        }
+
+        function showToast(msg, icon = 'ℹ️') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2800);
+        }
+
+        function confirmReset() {
+            answers = {};
+            partTimes = [0, 0, 0, 0, 0];
+            partChanges = [0, 0, 0, 0, 0];
+            questionChanges = {};
+            currentPartIdx = 0;
+            aiResult = null;
+            currentSlide = 0;
+            showView('view-intro');
+            showToast('검사가 초기화됨.', '🔄');
+        }
+
+        function updateProgress() {
+            const totalAnswered = Object.keys(answers).length;
+            document.getElementById('progress-count').textContent = totalAnswered;
+            document.getElementById('progress-bar').style.width = `${Math.round((totalAnswered / 50) * 100)}%`;
+        }
+
+        function renderPart() {
+            const part = PARTS[currentPartIdx];
+            document.getElementById('part-badge').textContent = `PART ${part.id} / 5`;
+            document.getElementById('part-title').textContent = part.title;
+            document.getElementById('part-desc').textContent = part.desc;
+
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            part.questions.forEach(q => {
+                const card = document.createElement('div');
+                card.id = `q-card-${q.id}`;
+                card.className = 'doc-card rounded-sm p-5 sm:p-6 transition';
+                const val = answers[q.id];
+
+                if (q.type === 'scale') {
+                    card.innerHTML = `
+                        <div class="flex items-start gap-3 mb-4">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-slate-100 border border-slate-300 text-gov-navy shrink-0">Q${String(q.id).padStart(2, '0')}</span>
+                            <p class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">${q.text}</p>
+                        </div>
+                        <div class="grid grid-cols-5 gap-2">
+                            ${[1, 2, 3, 4, 5].map(score => `
+                                <button onclick="selectAnswer(${q.id}, ${score}, 'scale')"
+                                    id="btn-${q.id}-${score}"
+                                    class="scale-btn py-2.5 px-1 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 ${val === score ? 'selected' : ''}">
+                                    <div class="font-mono font-bold text-sm sm:text-base">${score}</div>
+                                    <div class="text-[10px] sm:text-xs opacity-80 hidden sm:block">${SCALE_LABELS[score]}</div>
+                                </button>
+                            `).join('')}
+                        </div>
+                        <div class="flex justify-between text-[11px] text-slate-400 sm:hidden mt-1.5 px-1">
+                            <span>전혀 아니다</span>
+                            <span>매우 그렇다</span>
+                        </div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="flex items-start gap-3 mb-4">
+                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-blue-50 border border-blue-200 text-gov-navy shrink-0">Q${String(q.id).padStart(2, '0')}</span>
+                            <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">${q.text}</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button onclick="selectAnswer(${q.id}, 'A', 'balance')"
+                                id="btn-${q.id}-A"
+                                class="balance-btn text-left p-4 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 flex items-start gap-2.5 ${val === 'A' ? 'selected-a' : ''}">
+                                <span class="font-mono font-bold text-gov-navy shrink-0">A.</span>
+                                <span class="text-xs sm:text-sm text-slate-800 leading-snug">${q.a}</span>
+                            </button>
+                            <button onclick="selectAnswer(${q.id}, 'B', 'balance')"
+                                id="btn-${q.id}-B"
+                                class="balance-btn text-left p-4 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 flex items-start gap-2.5 ${val === 'B' ? 'selected-b' : ''}">
+                                <span class="font-mono font-bold text-slate-900 shrink-0">B.</span>
+                                <span class="text-xs sm:text-sm text-slate-800 leading-snug">${q.b}</span>
+                            </button>
+                        </div>
+                    `;
+                }
+                container.appendChild(card);
+            });
+
+            document.getElementById('btn-prev-part').disabled = currentPartIdx === 0;
+            const nextBtn = document.getElementById('btn-next-part');
+            nextBtn.textContent = currentPartIdx === PARTS.length - 1 ? '실시간 AI 분석 제출하기 →' : '다음 파트 →';
+            updateProgress();
+        }
+
+        function selectAnswer(qId, value, type) {
+            if (answers[qId] !== undefined && answers[qId] !== value) {
+                questionChanges[qId] = (questionChanges[qId] || 0) + 1;
+                partChanges[currentPartIdx] = (partChanges[currentPartIdx] || 0) + 1;
+            }
+            answers[qId] = value;
+
+            if (type === 'scale') {
+                for (let i = 1; i <= 5; i++) {
+                    const btn = document.getElementById(`btn-${qId}-${i}`);
+                    if (btn) btn.classList.toggle('selected', i === value);
+                }
+            } else {
+                const btnA = document.getElementById(`btn-${qId}-A`);
+                const btnB = document.getElementById(`btn-${qId}-B`);
+                if (btnA) btnA.classList.toggle('selected-a', value === 'A');
+                if (btnB) btnB.classList.toggle('selected-b', value === 'B');
+            }
+            const card = document.getElementById(`q-card-${qId}`);
+            if (card) card.classList.remove('border-red-500');
+            updateProgress();
+        }
+
+        function recordPartTime() {
+            if (partStartTime) {
+                const elapsed = Math.max(1, Math.round((Date.now() - partStartTime) / 1000));
+                partTimes[currentPartIdx] = (partTimes[currentPartIdx] || 0) + elapsed;
+                partStartTime = Date.now();
+            }
+        }
+
+        function prevPart() {
+            if (currentPartIdx > 0) {
+                recordPartTime();
+                currentPartIdx--;
+                partStartTime = Date.now();
+                renderPart();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function nextPart() {
+            const part = PARTS[currentPartIdx];
+            const unanswered = part.questions.filter(q => answers[q.id] === undefined);
+            if (unanswered.length > 0) {
+                const firstQ = unanswered[0];
+                showToast(`아직 안 찍은 문항 있음 (Q${firstQ.id})`, '⚠️');
+                const card = document.getElementById(`q-card-${firstQ.id}`);
+                if (card) {
+                    card.classList.add('border-red-500');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return;
+            }
+            recordPartTime();
+            if (currentPartIdx < PARTS.length - 1) {
+                currentPartIdx++;
+                partStartTime = Date.now();
+                renderPart();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                startAIAnalysis();
+            }
+        }
+
+        function autoFillCurrentPart() {
+            const part = PARTS[currentPartIdx];
+            part.questions.forEach(q => {
+                answers[q.id] = q.type === 'scale' ? Math.floor(Math.random() * 5) + 1 : (Math.random() > 0.5 ? 'A' : 'B');
+            });
+            renderPart();
+            showToast(`${part.shortTitle} 임의로 채워짐.`, '⚡');
+        }
+
+        function autoFillAllAndAnalyze() {
+            PARTS.forEach((part, idx) => {
+                partTimes[idx] = Math.floor(Math.random() * 25) + 8;
+                partChanges[idx] = Math.floor(Math.random() * 4);
+                part.questions.forEach(q => {
+                    if (answers[q.id] === undefined) {
+                        answers[q.id] = q.type === 'scale' ? Math.floor(Math.random() * 5) + 1 : (Math.random() > 0.5 ? 'A' : 'B');
+                    }
+                });
+            });
+            updateProgress();
+            startAIAnalysis();
+        }
+
+        function generateFallbackResult() {
+            return {
+                nickname: "겉으론 쿨한 척, 방송 끄면 이불 킥하는 완벽주의 프로 방송인",
+                oneLineSummary: "재미와 퀄리티 사이에서 혼자 줄타기하다가 결국 본인 텐션 먼저 방전되는 스타일임.",
+                parts: PARTS.map((p, idx) => ({
+                    partTitle: p.title,
+                    oneLiner: [
+                        "방송 켜면 딴사람 되고 끄면 바로 기 빨림",
+                        "드립엔 강하지만 진짜 속마음은 철통보안임",
+                        "겉으론 쿨한 척, 속으론 상처 다 기록 중임",
+                        "마이너 감성에 야망 한 스푼 몰래 얹어둠",
+                        "재미랑 퀄리티 둘 다 챙기려다 본인이 갈림"
+                    ][idx],
+                    deepAnalysis: "평소에는 무난하게 넘기는 것 같아도, 막상 본인 기준에서 선을 넘거나 방송 흐름이 꼬이면 머릿속 계산기가 엄청 빠르게 돌아가는 타입임.",
+                    behaviorRoast: `이 파트 푸는 데 ${partTimes[idx] || 12}초 걸렸고 답도 ${partChanges[idx] || 0}번 고침. 눈치 보면서 솔직하게 쓸지 포장할지 고민한 흔적이 그대로 다 남음.`,
+                    contradictionCallout: "시청자랑 편하게 놀고 싶다면서, 정작 내 페이스나 완벽주의 건드리면 표정 관리부터 힘들어지는 이중성이 딱 걸림."
+                })),
+                keyContradictions: [
+                    "방송에서 털털한 척하면서 막상 오디오 비거나 반응 미지근하면 혼자 반성회 세게 돌림.",
+                    "소규모로 편하게 하고 싶다면서도 언젠가 판이 커져서 알아봐 주길 바라는 야망 숨기고 있음.",
+                    "멘탈 쿨한 척 체크해 두고 정작 사소한 채팅 하나에 며칠씩 신경 쓰는 타입임."
+                ],
+                collabCompatibility: {
+                    best: "아무 생각 없이 판 벌려주고 드립 던져주는 순수 광대형 스트리머 (본인이 옆에서 정리하고 긁기 딱 좋음)",
+                    worst: "자기 고집 세고 말 안 들으면서 흐름 다 끊어먹는 마이웨이형 (방송 중엔 웃어도 끝나고 바로 차단함)"
+                },
+                prescription: "방송 끄고 이불 킥할 시간에 그냥 물 한 잔 마시고 자셈. 시청자들은 어차피 어제 실수 기억도 못 함."
+            };
+        }
+
+        function renderSummaryPage() {
+            if (!aiResult) return;
+            document.getElementById('res-nickname').textContent = aiResult.nickname || '분석 결과';
+            document.getElementById('res-one-line-summary').textContent = aiResult.oneLineSummary || '';
+
+            const grid = document.getElementById('summary-cards-grid');
+            grid.innerHTML = '';
+            (aiResult.parts || []).forEach((p, idx) => {
+                const btn = document.createElement('button');
+                btn.onclick = () => openSlide(idx * 3);
+                btn.className = 'doc-card text-left rounded-sm p-4 hover:bg-blue-50/40 hover:border-gov-navy transition flex flex-col justify-between';
+                btn.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-mono text-xs font-bold text-gov-navy">PART 0${idx + 1}</span>
+                            <span class="text-[11px] text-slate-400">상세 보기 →</span>
+                        </div>
+                        <div class="text-xs text-slate-500 mb-1.5">${PARTS[idx]?.shortTitle || p.partTitle}</div>
+                        <p class="text-sm sm:text-base font-bold text-slate-900 leading-snug">"${p.oneLiner}"</p>
+                    </div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function backToSummary() {
+            showView('view-result-summary');
+        }
+
+        function openSlide(index) {
+            currentSlide = index;
+            renderSlide();
+            showView('view-result-slides');
+        }
+
+        function changeSlide(delta) {
+            const parts = Array.isArray(aiResult?.parts) ? aiResult.parts : [];
+            const maxSlide = parts.length * 3;
+            const next = currentSlide + delta;
+            if (next >= 0 && next <= maxSlide) {
+                currentSlide = next;
+                renderSlide();
+            }
+        }
+
+        async function startAIAnalysis() {
+            showView('view-loading');
+            const msgs = [
+                "50개 응답이랑 소요 시간, 답 바꾼 흔적 싹 다 대조하는 중임.",
+                "겉과 속이 다른 선택지(모순) 찾아내는 중...",
+                "음슴체 팩폭 소견서 작성 중..."
+            ];
+            let sIdx = 0;
+            clearInterval(loadingInterval);
+            loadingInterval = setInterval(() => {
+                sIdx = (sIdx + 1) % msgs.length;
+                document.getElementById('loading-status').textContent = msgs[sIdx];
+            }, 2000);
+
+            const transcript = PARTS.map((part, pIdx) => {
+                const qs = part.questions.map(q => {
+                    const ans = answers[q.id];
+                    return q.type === 'scale' ? `${q.id}. ${q.text} -> ${ans}점` : `${q.id}. ${q.text} -> ${ans}(${ans === 'A' ? q.a : q.b})`;
+                }).join('\n');
+                return `\n[${part.title} | 소요시간: ${partTimes[pIdx]}초 | 답 수정횟수: ${partChanges[pIdx]}회]\n${qs}`;
+            }).join('\n');
+
+            const systemPrompt = `너는 스트리머 성향과 인간 본성을 분석하는 재치 있고 긁는 말투의 프로파일러임.
+반드시 '음슴체(~함, ~임, ~들킴, ~티 남)'로 작성하고, 친구처럼 킹받게 놀리고 긁는 팩폭 톤을 유지하셈.
+파트별 소요 시간과 답 바꾼 횟수(수정 흔적)를 행동 데이터 팩폭에 반드시 녹여내셈.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `다음 50문항 응답과 행동 데이터를 분석해 JSON으로 반환하셈:\n${transcript}` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            nickname: { type: "STRING" },
+                            oneLineSummary: { type: "STRING" },
+                            parts: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        partTitle: { type: "STRING" },
+                                        oneLiner: { type: "STRING" },
+                                        deepAnalysis: { type: "STRING" },
+                                        behaviorRoast: { type: "STRING" },
+                                        contradictionCallout: { type: "STRING" }
+                                    },
+                                    required: ["partTitle", "oneLiner", "deepAnalysis", "behaviorRoast", "contradictionCallout"]
+                                }
+                            },
+                            keyContradictions: { type: "ARRAY", items: { type: "STRING" } },
+                            collabCompatibility: {
+                                type: "OBJECT",
+                                properties: { best: { type: "STRING" }, worst: { type: "STRING" } },
+                                required: ["best", "worst"]
+                            },
+                            prescription: { type: "STRING" }
+                        },
+                        required: ["nickname", "oneLineSummary", "parts", "keyContradictions", "collabCompatibility", "prescription"]
+                    }
+                }
+            };
+
+            try {
+                const apiKey = "AQ.Ab8RN6KGLYpQxsxdQNya9JYg_bzh3tSJTDdP4kM95N-VRClUVg";
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error("Empty response");
+                aiResult = JSON.parse(text);
+                clearInterval(loadingInterval);
+                if (typeof window.__saveResultToCloud === 'function') {
+                    window.__saveResultToCloud(currentUserName, aiResult, partTimes, partChanges);
+                }
+                renderSummaryPage();
+                showView('view-result-summary');
+            } catch (err) {
+                clearInterval(loadingInterval);
+                console.error(err);
+                showToast('AI 연결이 지연돼서 기본 데모 결과로 띄움.', '⚠️');
+                aiResult = generateFallbackResult();
+                if (typeof window.__saveResultToCloud === 'function') {
+                    window.__saveResultToCloud(currentUserName, aiResult, partTimes, partChanges);
+                }
+                renderSummaryPage();
+                showView('view-result-summary');
+            }
+        }
+
+        function renderSlide() {
+            if (!aiResult) return;
+            const parts = Array.isArray(aiResult.parts) ? aiResult.parts : [];
+            const partCount = parts.length;
+            const totalPartSlides = partCount * 3;
+            const totalSlides = totalPartSlides + 1;
+
+            if (currentSlide > totalPartSlides) currentSlide = totalPartSlides;
+            if (currentSlide < 0) currentSlide = 0;
+
+            const numEl = document.getElementById('slide-current-num');
+            if (numEl && numEl.parentElement) {
+                numEl.parentElement.innerHTML = `PAGE <span id="slide-current-num">${currentSlide + 1}</span> / ${totalSlides}`;
+            }
+
+            document.getElementById('slide-dots').innerHTML = Array.from({ length: totalSlides }).map((_, i) => `
+                <button onclick="openSlide(${i})" title="페이지 ${i + 1}" class="h-1.5 rounded-sm transition-all ${i === currentSlide ? 'w-6 bg-gov-navy' : 'w-2 bg-slate-300 hover:bg-slate-400'}"></button>
+            `).join('');
+
+            const card = document.getElementById('slide-content-card');
+
+            if (currentSlide < totalPartSlides) {
+                const partIdx = Math.floor(currentSlide / 3);
+                const subIdx = currentSlide % 3;
+
+                const p = parts[partIdx] || {};
+                const partTitle = p.partTitle || PARTS[partIdx]?.title || `Part ${partIdx + 1}`;
+                const oneLiner = p.oneLiner || '분석 요약 없음.';
+                const deepAnalysis = p.deepAnalysis || '상세 분석 내용 없음.';
+                const behaviorRoast = p.behaviorRoast || '응답 속도랑 수정 기록 분석 결과임.';
+                const contradictionCallout = p.contradictionCallout || '특별한 모순 안 잡힘.';
+                const timeSec = partTimes[partIdx] || 0;
+                const chgCnt = partChanges[partIdx] || 0;
+
+                const subMeta = [
+                    { label: '1 / 3 · 심층 성향 소견', title: 'AI 심층 성향 분석', boxClass: 'bg-slate-50 border-slate-300', badgeClass: 'text-gov-navy', content: deepAnalysis },
+                    { label: '2 / 3 · 행동 데이터 기록', title: '행동 데이터 팩폭 (속도 & 수정 흔적)', boxClass: 'bg-amber-50/70 border-amber-300', badgeClass: 'text-amber-800', content: behaviorRoast },
+                    { label: '3 / 3 · 모순 & 본성 적발', title: '포착된 모순 / 숨겨진 본성', boxClass: 'bg-red-50/70 border-red-300', badgeClass: 'text-red-800', content: contradictionCallout }
+                ][subIdx];
+
+                card.innerHTML = `
+                    <div class="fade-in flex flex-col justify-between h-full">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-5 border-b border-slate-200">
+                                <span class="font-mono text-xs font-bold text-gov-navy">
+                                    PART 0${partIdx + 1} · ${subMeta.label}
+                                </span>
+                                <div class="flex items-center gap-2 text-xs font-mono text-slate-600">
+                                    <span class="px-2 py-0.5 rounded-sm bg-slate-100 border border-slate-300">소요 ${timeSec}초</span>
+                                    <span class="px-2 py-0.5 rounded-sm ${chgCnt > 0 ? 'bg-amber-100 border-amber-300 text-amber-900 font-bold' : 'bg-slate-100 border-slate-300'}">수정 ${chgCnt}회</span>
+                                </div>
+                            </div>
+                            <h3 class="text-xs sm:text-sm font-bold text-slate-500 mb-1">${partTitle}</h3>
+                            <p class="text-xl sm:text-3xl font-black text-slate-900 leading-tight mb-7">
+                                "${oneLiner}"
+                            </p>
+                        </div>
+
+                        <div class="rounded-sm border p-5 sm:p-7 ${subMeta.boxClass}">
+                            <div class="text-xs font-mono font-bold uppercase mb-2.5 ${subMeta.badgeClass}">[${subMeta.title}]</div>
+                            <p class="text-base sm:text-lg text-slate-800 leading-relaxed">${subMeta.content}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const compat = aiResult.collabCompatibility || {};
+                card.innerHTML = `
+                    <div class="fade-in space-y-6">
+                        <div class="border-b border-slate-200 pb-4">
+                            <span class="inline-block px-2 py-0.5 rounded-sm bg-slate-900 text-white font-mono text-[11px] font-bold mb-2">FINAL SUMMARY</span>
+                            <h3 class="text-2xl sm:text-3xl font-black text-slate-900">${aiResult.nickname}</h3>
+                            <p class="text-sm sm:text-base text-slate-600 mt-1.5">${aiResult.oneLineSummary}</p>
+                        </div>
+
+                        <div>
+                            <div class="text-sm font-bold text-slate-900 mb-2.5">[적발된 결정적 모순 3가지]</div>
+                            <ul class="space-y-2">
+                                ${(aiResult.keyContradictions || []).map((c, idx) => `
+                                    <li class="flex items-start gap-3 p-3.5 rounded-sm bg-slate-50 border border-slate-200 text-sm sm:text-base text-slate-800">
+                                        <span class="font-mono font-bold text-gov-navy shrink-0">0${idx + 1}</span>
+                                        <span>${c}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="rounded-sm bg-emerald-50/70 border border-emerald-200 p-4">
+                                <div class="text-xs font-bold text-emerald-800 mb-1">합방 최고의 상성</div>
+                                <p class="text-sm text-slate-800 leading-relaxed">${compat.best || ''}</p>
+                            </div>
+                            <div class="rounded-sm bg-red-50/70 border border-red-200 p-4">
+                                <div class="text-xs font-bold text-red-800 mb-1">합방 최악의 상성</div>
+                                <p class="text-sm text-slate-800 leading-relaxed">${compat.worst || ''}</p>
+                            </div>
+                        </div>
+
+                        <div class="rounded-sm bg-blue-50 border border-blue-200 p-4 text-center">
+                            <div class="text-xs font-bold text-gov-navy mb-1">[최종 한 줄 처방]</div>
+                            <p class="text-base font-bold text-slate-900 leading-relaxed">${aiResult.prescription}</p>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                            <button onclick="backToSummary()" class="w-full sm:w-auto px-6 py-2.5 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+                                종합 통지서로 돌아가기
+                            </button>
+                            <button onclick="confirmReset()" class="w-full sm:w-auto px-6 py-2.5 rounded-sm bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+                                처음부터 다시 검사
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('btn-slide-prev').disabled = currentSlide === 0;
+            const nextBtn = document.getElementById('btn-slide-next');
+            if (currentSlide === totalPartSlides) {
+                nextBtn.textContent = '종합 통지서로';
+                nextBtn.onclick = backToSummary;
+            } else {
+                nextBtn.textContent = currentSlide === totalPartSlides - 1 ? '최종 요약 보기 →' : '다음 페이지 →';
+                nextBtn.onclick = () => changeSlide(1);
+            }
+        }
+
+        // 키보드 화살표(← / →)로 슬라이드 넘기기
+        document.addEventListener('keydown', (e) => {
+            const isSlidesVisible = !document.getElementById('view-result-slides').classList.contains('hidden');
+            if (!isSlidesVisible) return;
+            if (e.key === 'ArrowRight') changeSlide(1);
+            if (e.key === 'ArrowLeft') changeSlide(-1);
+        });
+    </script>
+
+    <!-- 실시간 결과 공유/수집 모듈 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = 'streamer-profiler-prod';
+const firebaseConfig = {
+  apiKey: "AIzaSyCAqKlMwhM6v8CF_qXuZkO6tyyUQdmGEvs",
+  authDomain: "streamer-test-73b34.firebaseapp.com",
+  projectId: "streamer-test-73b34",
+  storageBucket: "streamer-test-73b34.firebasestorage.app",
+  messagingSenderId: "459483674375",
+  appId: "1:459483674375:web:2228f7294b4270448d77a2"
+};
+
+        if (firebaseConfig) {
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+            let currentUser = null;
+
+            async function initCloudSync() {
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+                    if (!currentUser) return;
+
+                    const resultsRef = collection(db, 'artifacts', appId, 'public', 'data', 'streamer_test_results');
+                    onSnapshot(
+                        resultsRef,
+                        (snapshot) => {
+                            const items = [];
+                            snapshot.forEach((docSnap) => {
+                                items.push({ id: docSnap.id, ...docSnap.data() });
+                            });
+                            items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            collectedResults = items;
+                            const countEl = document.getElementById('nav-result-count');
+                            if (countEl) countEl.textContent = collectedResults.length;
+                            if (!document.getElementById('view-dashboard').classList.contains('hidden')) {
+                                renderDashboard();
+                            }
+                        },
+                        (err) => {
+                            console.error("결과 동기화 오류:", err);
+                        }
+                    );
+                } catch (err) {
+                    console.error("인증 초기화 오류:", err);
+                }
+            }
+
+            window.__saveResultToCloud = async function (userName, result, pTimes, pChanges) {
+                if (!currentUser) return;
+                try {
+                    const resultsRef = collection(db, 'artifacts', appId, 'public', 'data', 'streamer_test_results');
+                    await addDoc(resultsRef, {
+                        userName: userName || '익명 응시자',
+                        result,
+                        partTimes: pTimes,
+                        partChanges: pChanges,
+                        createdAt: Date.now(),
+                        authorId: currentUser.uid
+                    });
+                } catch (err) {
+                    console.error("결과 저장 실패:", err);
+                }
+            };
+
+            initCloudSync();
+        }
+    </script>
+</body>
+</html>
