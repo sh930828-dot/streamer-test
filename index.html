@@ -307,6 +307,9 @@
                         <button onclick="copyShareLink()" class="px-3.5 py-2 text-xs font-bold rounded-sm border border-gov-navy text-gov-navy hover:bg-blue-50 transition">
                             검사 링크 복사
                         </button>
+                        <button id="btn-delete-all" onclick="deleteAllResults()" class="px-3.5 py-2 text-xs font-bold rounded-sm border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 transition">
+                            전체 삭제
+                        </button>
                         <button onclick="showView('view-intro')" class="px-3.5 py-2 text-xs font-bold rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
                             ← 처음으로
                         </button>
@@ -536,158 +539,59 @@
                             <div class="text-base font-bold text-slate-900 truncate">${item.result?.nickname || '분석 결과'}</div>
                             <div class="text-xs text-slate-500 truncate mt-0.5">${item.result?.oneLineSummary || ''}</div>
                         </div>
-                        <button onclick="viewSavedResult(${idx})" class="shrink-0 px-4 py-2 text-xs font-bold rounded-sm bg-gov-navy hover:bg-blue-900 text-white transition">
-                            결과지 열기 →
-                        </button>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="viewSavedResult(${idx})" class="px-4 py-2 text-xs font-bold rounded-sm bg-gov-navy hover:bg-blue-900 text-white transition">
+                                결과지 열기 →
+                            </button>
+                            <button onclick="deleteOneResult('${item.id}')" class="px-3 py-2 text-xs font-bold rounded-sm border border-red-300 bg-white hover:bg-red-50 text-red-600 transition">
+                                삭제
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function viewSavedResult(idx) {
-            const item = collectedResults[idx];
-            if (!item || !item.result) return;
-            aiResult = item.result;
-            partTimes = item.partTimes || [0, 0, 0, 0, 0];
-            partChanges = item.partChanges || [0, 0, 0, 0, 0];
-            currentUserName = item.userName || '익명 응시자';
-            renderSummaryPage();
-            showView('view-result-summary');
-        }
-        // 4. 문항 렌더링 & 진행 로직
-        function startTest() {
-            const nameInput = document.getElementById('input-user-name');
-            currentUserName = (nameInput?.value || '').trim() || '익명 응시자';
-            currentPartIdx = 0;
-            partStartTime = Date.now();
-            renderPart();
-            showView('view-quiz');
-        }
-
-        function showToast(msg, icon = 'ℹ️') {
-            const box = document.getElementById('toast-box');
-            document.getElementById('toast-icon').textContent = icon;
-            document.getElementById('toast-msg').textContent = msg;
-            box.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
-                box.classList.add('hidden');
-            }, 2800);
-        }
-
-        function confirmReset() {
-            answers = {};
-            partTimes = [0, 0, 0, 0, 0];
-            partChanges = [0, 0, 0, 0, 0];
-            questionChanges = {};
-            currentPartIdx = 0;
-            aiResult = null;
-            currentSlide = 0;
-            showView('view-intro');
-            showToast('검사가 초기화됨.', '🔄');
-        }
-
-        function updateProgress() {
-            const totalAnswered = Object.keys(answers).length;
-            document.getElementById('progress-count').textContent = totalAnswered;
-            document.getElementById('progress-bar').style.width = `${Math.round((totalAnswered / 50) * 100)}%`;
-        }
-
-        function renderPart() {
-            const part = PARTS[currentPartIdx];
-            document.getElementById('part-badge').textContent = `PART ${part.id} / 5`;
-            document.getElementById('part-title').textContent = part.title;
-            document.getElementById('part-desc').textContent = part.desc;
-
-            const container = document.getElementById('questions-container');
-            container.innerHTML = '';
-
-            part.questions.forEach(q => {
-                const card = document.createElement('div');
-                card.id = `q-card-${q.id}`;
-                card.className = 'doc-card rounded-sm p-5 sm:p-6 transition';
-                const val = answers[q.id];
-
-                if (q.type === 'scale') {
-                    card.innerHTML = `
-                        <div class="flex items-start gap-3 mb-4">
-                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-slate-100 border border-slate-300 text-gov-navy shrink-0">Q${String(q.id).padStart(2, '0')}</span>
-                            <p class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">${q.text}</p>
-                        </div>
-                        <div class="grid grid-cols-5 gap-2">
-                            ${[1, 2, 3, 4, 5].map(score => `
-                                <button onclick="selectAnswer(${q.id}, ${score}, 'scale')"
-                                    id="btn-${q.id}-${score}"
-                                    class="scale-btn py-2.5 px-1 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 ${val === score ? 'selected' : ''}">
-                                    <div class="font-mono font-bold text-sm sm:text-base">${score}</div>
-                                    <div class="text-[10px] sm:text-xs opacity-80 hidden sm:block">${SCALE_LABELS[score]}</div>
-                                </button>
-                            `).join('')}
-                        </div>
-                        <div class="flex justify-between text-[11px] text-slate-400 sm:hidden mt-1.5 px-1">
-                            <span>전혀 아니다</span>
-                            <span>매우 그렇다</span>
-                        </div>
-                    `;
-                } else {
-                    card.innerHTML = `
-                        <div class="flex items-start gap-3 mb-4">
-                            <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-sm bg-blue-50 border border-blue-200 text-gov-navy shrink-0">Q${String(q.id).padStart(2, '0')}</span>
-                            <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">${q.text}</p>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <button onclick="selectAnswer(${q.id}, 'A', 'balance')"
-                                id="btn-${q.id}-A"
-                                class="balance-btn text-left p-4 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 flex items-start gap-2.5 ${val === 'A' ? 'selected-a' : ''}">
-                                <span class="font-mono font-bold text-gov-navy shrink-0">A.</span>
-                                <span class="text-xs sm:text-sm text-slate-800 leading-snug">${q.a}</span>
-                            </button>
-                            <button onclick="selectAnswer(${q.id}, 'B', 'balance')"
-                                id="btn-${q.id}-B"
-                                class="balance-btn text-left p-4 rounded-sm border border-slate-300 bg-white hover:bg-slate-50 flex items-start gap-2.5 ${val === 'B' ? 'selected-b' : ''}">
-                                <span class="font-mono font-bold text-slate-900 shrink-0">B.</span>
-                                <span class="text-xs sm:text-sm text-slate-800 leading-snug">${q.b}</span>
-                            </button>
-                        </div>
-                    `;
-                }
-                container.appendChild(card);
-            });
-
-            document.getElementById('btn-prev-part').disabled = currentPartIdx === 0;
-            const nextBtn = document.getElementById('btn-next-part');
-            nextBtn.textContent = currentPartIdx === PARTS.length - 1 ? '실시간 AI 분석 제출하기 →' : '다음 파트 →';
-            updateProgress();
-        }
-
-        function selectAnswer(qId, value, type) {
-            if (answers[qId] !== undefined && answers[qId] !== value) {
-                questionChanges[qId] = (questionChanges[qId] || 0) + 1;
-                partChanges[currentPartIdx] = (partChanges[currentPartIdx] || 0) + 1;
-            }
-            answers[qId] = value;
-
-            if (type === 'scale') {
-                for (let i = 1; i <= 5; i++) {
-                    const btn = document.getElementById(`btn-${qId}-${i}`);
-                    if (btn) btn.classList.toggle('selected', i === value);
-                }
+        function deleteOneResult(docId) {
+            if (!docId) return;
+            if (typeof window.__deleteResultFromCloud === 'function') {
+                window.__deleteResultFromCloud(docId);
             } else {
-                const btnA = document.getElementById(`btn-${qId}-A`);
-                const btnB = document.getElementById(`btn-${qId}-B`);
-                if (btnA) btnA.classList.toggle('selected-a', value === 'A');
-                if (btnB) btnB.classList.toggle('selected-b', value === 'B');
+                collectedResults = collectedResults.filter(r => r.id !== docId);
+                renderDashboard();
+                showToast('결과가 삭제됨.', '🗑️');
             }
-            const card = document.getElementById(`q-card-${qId}`);
-            if (card) card.classList.remove('border-red-500');
-            updateProgress();
         }
 
-        function recordPartTime() {
-            if (partStartTime) {
-                const elapsed = Math.max(1, Math.round((Date.now() - partStartTime) / 1000));
-                partTimes[currentPartIdx] = (partTimes[currentPartIdx] || 0) + elapsed;
-                partStartTime = Date.now();
+        let deleteAllArmed = false;
+        let deleteAllTimer = null;
+        function deleteAllResults() {
+            if (!collectedResults.length) {
+                showToast('삭제할 결과가 없음.', 'ℹ️');
+                return;
+            }
+            const btn = document.getElementById('btn-delete-all');
+            if (!deleteAllArmed) {
+                deleteAllArmed = true;
+                if (btn) btn.textContent = '한 번 더 클릭 시 전체 삭제';
+                showToast('정말 전부 지우려면 [전체 삭제] 버튼을 한 번 더 누르셈.', '⚠️');
+                clearTimeout(deleteAllTimer);
+                deleteAllTimer = setTimeout(() => {
+                    deleteAllArmed = false;
+                    if (btn) btn.textContent = '전체 삭제';
+                }, 4000);
+                return;
+            }
+            deleteAllArmed = false;
+            clearTimeout(deleteAllTimer);
+            if (btn) btn.textContent = '전체 삭제';
+
+            if (typeof window.__deleteAllResultsFromCloud === 'function') {
+                window.__deleteAllResultsFromCloud();
+            } else {
+                collectedResults = [];
+                renderDashboard();
+                showToast('전체 결과가 삭제됨.', '🗑️');
             }
         }
 
@@ -1055,17 +959,17 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = 'streamer-profiler-prod';
-const firebaseConfig = {
-  apiKey: "AIzaSyCAqKlMwhM6v8CF_qXuZkO6tyyUQdmGEvs",
-  authDomain: "streamer-test-73b34.firebaseapp.com",
-  projectId: "streamer-test-73b34",
-  storageBucket: "streamer-test-73b34.firebasestorage.app",
-  messagingSenderId: "459483674375",
-  appId: "1:459483674375:web:2228f7294b4270448d77a2"
-};
+   const firebaseConfig = {
+     apiKey: "AIzaSyCAqKlMwhM6v8CF_qXuZkO6tyyUQdmGEvs",
+     authDomain: "streamer-test-73b34.firebaseapp.com",
+     projectId: "streamer-test-73b34",
+     storageBucket: "streamer-test-73b34.firebasestorage.app",
+     messagingSenderId: "459483674375",
+     appId: "1:459483674375:web:2228f7294b4270448d77a2"
+   };
 
         if (firebaseConfig) {
             const app = initializeApp(firebaseConfig);
@@ -1123,6 +1027,34 @@ const firebaseConfig = {
                     });
                 } catch (err) {
                     console.error("결과 저장 실패:", err);
+                }
+            };
+
+            window.__deleteResultFromCloud = async function (docId) {
+                if (!currentUser || !docId) return;
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'streamer_test_results', docId);
+                    await deleteDoc(docRef);
+                    if (typeof showToast === 'function') showToast('결과가 삭제됨.', '🗑️');
+                } catch (err) {
+                    console.error("결과 삭제 실패:", err);
+                    if (typeof showToast === 'function') showToast('삭제 실패함. 콘솔 확인 필요.', '⚠️');
+                }
+            };
+
+            window.__deleteAllResultsFromCloud = async function () {
+                if (!currentUser || !collectedResults.length) return;
+                try {
+                    const targets = [...collectedResults];
+                    await Promise.all(
+                        targets.map(item =>
+                            deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'streamer_test_results', item.id))
+                        )
+                    );
+                    if (typeof showToast === 'function') showToast('전체 결과가 삭제됨.', '🗑️');
+                } catch (err) {
+                    console.error("전체 삭제 실패:", err);
+                    if (typeof showToast === 'function') showToast('전체 삭제 실패함.', '⚠️');
                 }
             };
 
