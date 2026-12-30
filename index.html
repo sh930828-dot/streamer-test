@@ -946,8 +946,8 @@
             };
 
             try {
-                const apiKey = "AQ.Ab8RN6KGLYpQxsxdQNya9JYg_bzh3tSJTDdP4kM95N-VRClUVg";
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+                const proxyUrl = "https://gemini-proxy.sh930828.workers.dev/";
+const res = await fetch(proxyUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
