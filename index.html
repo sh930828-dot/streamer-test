@@ -833,7 +833,8 @@
                     best: "아무 생각 없이 판 벌려주고 드립 던져주는 순수 광대형 스트리머 (본인이 옆에서 정리하고 긁기 딱 좋음)",
                     worst: "자기 고집 세고 말 안 들으면서 흐름 다 끊어먹는 마이웨이형 (방송 중엔 웃어도 끝나고 바로 차단함)"
                 },
-                prescription: "방송 끄고 이불 킥할 시간에 그냥 물 한 잔 마시고 자셈. 시청자들은 어차피 어제 실수 기억도 못 함."
+                prescription: "방송 끄고 이불 킥할 시간에 그냥 물 한 잔 마시고 자셈. 시청자들은 어차피 어제 실수 기억도 못 함.",
+                warmEnding: "아까까지 장난스럽게 놀리긴 했지만, 사실 그만큼 방송과 시청자들을 진심으로 대하고 있다는 뜻이에요. 완벽하지 않아도 괜찮으니까, 지금처럼 자신만의 속도와 색깔로 오래오래 즐기면서 방송해 주세요. 분명 많은 사람들에게 큰 위로와 웃음이 되고 있을 거예요. 오늘도 정말 수고 많았어요."
             };
         }
 
@@ -905,8 +906,9 @@
             }).join('\n');
 
             const systemPrompt = `너는 스트리머 성향과 인간 본성을 분석하는 재치 있고 긁는 말투의 프로파일러임.
-반드시 '음슴체(~함, ~임, ~들킴, ~티 남)'로 작성하고, 친구처럼 킹받게 놀리고 긁는 팩폭 톤을 유지하셈.
-파트별 소요 시간과 답 바꾼 횟수(수정 흔적)를 행동 데이터 팩폭에 반드시 녹여내셈.`;
+parts, keyContradictions, collabCompatibility, prescription까지는 반드시 '음슴체(~함, ~임, ~들킴, ~티 남)'로 작성하고, 친구처럼 킹받게 놀리고 긁는 팩폭 톤을 유지하셈.
+파트별 소요 시간과 답 바꾼 횟수(수정 흔적)를 행동 데이터 팩폭에 반드시 녹여내셈.
+단, 마지막 warmEnding 항목만큼은 톤을 완전히 바꿔서 다정한 존댓말(~요, ~에요)로, 지금까지 장난스럽게 놀렸던 걸 따뜻하게 감싸주면서 이 스트리머가 가진 진짜 장점과 노력을 진심으로 칭찬하고 응원하는 문단(3~4문장)을 작성하셈.`;
 
             const payload = {
                 contents: [{ parts: [{ text: `다음 50문항 응답과 행동 데이터를 분석해 JSON으로 반환하셈:\n${transcript}` }] }],
@@ -938,14 +940,16 @@
                                 properties: { best: { type: "STRING" }, worst: { type: "STRING" } },
                                 required: ["best", "worst"]
                             },
-                            prescription: { type: "STRING" }
+                            prescription: { type: "STRING" },
+                            warmEnding: { type: "STRING" }
                         },
-                        required: ["nickname", "oneLineSummary", "parts", "keyContradictions", "collabCompatibility", "prescription"]
+                        required: ["nickname", "oneLineSummary", "parts", "keyContradictions", "collabCompatibility", "prescription", "warmEnding"]
                     }
                 }
             };
 
             try {
+                // Cloudflare Worker 프록시 주소로 요청 (API 키는 Worker의 Secret에 안전하게 보관됨)
                 const proxyUrl = "https://gemini-proxy.sh930828.workers.dev/";
                 const res = await fetch(proxyUrl, {
                     method: 'POST',
@@ -1042,6 +1046,7 @@
                 `;
             } else {
                 const compat = aiResult.collabCompatibility || {};
+                const warmText = aiResult.warmEnding || "아까까지 장난스럽게 놀리긴 했지만, 그만큼 방송과 시청자들을 진심으로 대하고 계시다는 게 그대로 느껴졌어요. 지금처럼 자신만의 색깔로 오래오래 즐겁게 방송해 주세요. 오늘도 정말 수고 많으셨어요.";
                 card.innerHTML = `
                     <div class="fade-in space-y-6">
                         <div class="border-b border-slate-200 pb-4">
@@ -1076,6 +1081,14 @@
                         <div class="rounded-sm bg-blue-50 border border-blue-200 p-4 text-center">
                             <div class="text-xs font-bold text-gov-navy mb-1">[최종 한 줄 처방]</div>
                             <p class="text-base font-bold text-slate-900 leading-relaxed">${aiResult.prescription}</p>
+                        </div>
+
+                        <!-- 따뜻한 마무리 칭찬 카드 -->
+                        <div class="rounded-sm bg-gradient-to-br from-amber-50 via-orange-50/60 to-rose-50/60 border border-amber-200 p-6 sm:p-7 text-center shadow-sm">
+                            <div class="text-xs font-bold text-amber-800 tracking-wide mb-2">💛 마지막으로 진심을 담아</div>
+                            <p class="text-sm sm:text-base text-slate-800 leading-relaxed font-medium break-keep">
+                                ${warmText}
+                            </p>
                         </div>
 
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
